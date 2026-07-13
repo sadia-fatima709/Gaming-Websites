@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Tower Defense | NEXUS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a0a0f; color: #e0e0ff; font-family: 'Rajdhani', sans-serif; overflow: hidden; height: 100vh; width: 100vw; }
+
+.game-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: linear-gradient(90deg, #0a0a1a, #1a1a3a, #0a0a1a); border-bottom: 2px solid #00f0ff40; z-index: 10; }
+.game-title { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: #00f0ff; text-shadow: 0 0 10px #00f0ff; }
+.game-stats { display: flex; gap: 2rem; font-size: 1rem; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat-label { color: #8888aa; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; }
+.stat-value { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: #ff00aa; text-shadow: 0 0 8px #ff00aa; }
+.btn { padding: 8px 20px; background: transparent; border: 2px solid #00f0ff; color: #00f0ff; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; cursor: pointer; border-radius: 4px; transition: all 0.3s; text-transform: uppercase; letter-spacing: 2px; }
+.btn:hover { background: #00f0ff; color: #0a0a0f; box-shadow: 0 0 20px #00f0ff; }
+.btn-danger { border-color: #ff00aa; color: #ff00aa; }
+.btn-danger:hover { background: #ff00aa; color: #fff; box-shadow: 0 0 20px #ff00aa; }
+.game-canvas-container { flex: 1; position: relative; overflow: hidden; display: flex; }
+canvas { display: block; }
+
+.td-sidebar { position: absolute; right: 0; top: 0; width: 200px; height: 100%; background: linear-gradient(180deg, #0a0a1a, #1a1a3a); border-left: 2px solid #00f0ff40; padding: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 5; }
+.tower-btn { padding: 12px; background: #0f0f2e; border: 2px solid #00f0ff30; border-radius: 8px; color: #e0e0ff; cursor: pointer; transition: all 0.3s; text-align: left; font-family: 'Rajdhani', sans-serif; }
+.tower-btn:hover, .tower-btn.selected { border-color: #00f0ff; background: #00f0ff15; box-shadow: 0 0 15px #00f0ff30; }
+.tower-btn .t-name { font-weight: 700; font-size: 1rem; display: block; }
+.tower-btn .t-cost { font-size: 0.85rem; color: #ffcc00; }
+
+.overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 5, 15, 0.92); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+.overlay.active { display: flex; }
+.overlay h2 { font-family: 'Orbitron', sans-serif; font-size: 3rem; margin-bottom: 1rem; }
+.overlay p { font-size: 1.2rem; color: #a0a0cc; margin-bottom: 2rem; }
+.overlay-buttons { display: flex; gap: 1rem; }
+
+.music-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 1000; width: 50px; height: 50px; border-radius: 50%; background: #0a0a1a; border: 2px solid #00f0ff; color: #00f0ff; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+.music-toggle:hover { box-shadow: 0 0 20px #00f0ff; }
+.music-toggle.muted { border-color: #ff00aa; color: #ff00aa; }
+</style>
+</head>
+<body>
+<div style="display: flex; flex-direction: column; height: 100vh;">
+<div class="game-header">
+<div class="game-title">🏰 NEON TOWER DEFENSE</div>
+<div class="game-stats">
+<div class="stat"><span class="stat-label">Wave</span><span class="stat-value" id="td-wave">1</span></div>
+<div class="stat"><span class="stat-label">Lives</span><span class="stat-value" id="td-lives">20</span></div>
+<div class="stat"><span class="stat-label">Credits</span><span class="stat-value" id="td-money">150</span></div>
+<div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="td-score">0</span></div>
+</div>
+<div>
+<button class="btn" onclick="tdTogglePause()">⏸ Pause</button>
+<button class="btn btn-danger" onclick="window.location.href='../../index.html'">✕ Exit</button>
+</div>
+</div>
+<div class="game-canvas-container">
+<canvas id="tdCanvas"></canvas>
+<div class="td-sidebar">
+<div class="tower-btn selected" onclick="tdSelectTower('laser')" id="btn-laser">
+<span class="t-name" style="color: #00f0ff;">🔫 LASER</span>
+<span class="t-cost">50 CR</span>
+</div>
+<div class="tower-btn" onclick="tdSelectTower('freeze')" id="btn-freeze">
+<span class="t-name" style="color: #00aaff;">❄️ FREEZE</span>
+<span class="t-cost">80 CR</span>
+</div>
+<div class="tower-btn" onclick="tdSelectTower('blast')" id="btn-blast">
+<span class="t-name" style="color: #ff00aa;">💥 BLAST</span>
+<span class="t-cost">120 CR</span>
+</div>
+<div class="tower-btn" onclick="tdSelectTower('sniper')" id="btn-sniper">
+<span class="t-name" style="color: #ffcc00;">🎯 SNIPER</span>
+<span class="t-cost">200 CR</span>
+</div>
+<div style="margin-top: auto; padding: 12px; background: #0f0f2e; border-radius: 8px; border: 1px solid #00f0ff30;">
+<div style="font-size: 0.8rem; color: #8888aa; margin-bottom: 8px;">NEXT WAVE</div>
+<button class="btn" style="width: 100%;" onclick="tdStartWave()">▶ START</button>
+</div>
+</div>
+</div>
+<div class="overlay" id="td-overlay">
+<h2 id="td-overlay-title" style="color: #ff00aa;">GAME OVER</h2>
+<p id="td-overlay-msg">Final Score: 0</p>
+<div class="overlay-buttons">
+<button class="btn" onclick="tdRestart()">↻ Restart</button>
+<button class="btn btn-danger" onclick="window.location.href='../../index.html'">🏠 Menu</button>
+</div>
+</div>
+</div>
+<button class="music-toggle" id="musicBtn" onclick="toggleMusic()">🎵</button>
+
+<script>
+const AudioEngine = {
+ctx: null, masterGain: null, sfxGain: null, isMuted: false, musicInterval: null,
+init() {
+this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = 0.4; this.masterGain.connect(this.ctx.destination);
+this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.5; this.sfxGain.connect(this.masterGain);
+},
+playTone(freq, duration, type, volume, when) {
+if (!this.ctx) this.init();
+const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+osc.type = type; osc.frequency.setValueAtTime(freq, this.ctx.currentTime + when);
+gain.gain.setValueAtTime(volume, this.ctx.currentTime + when);
+gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + when + duration);
+osc.connect(gain); gain.connect(this.sfxGain);
+osc.start(this.ctx.currentTime + when); osc.stop(this.ctx.currentTime + when + duration);
+},
+playLaser() { this.playTone(880, 0.1, 'sawtooth', 0.15); this.playTone(1760, 0.08, 'sawtooth', 0.1, 0.02); },
+playExplosion() {
+if (!this.ctx) this.init();
+const bufferSize = this.ctx.sampleRate * 0.3; const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate); const data = buffer.getChannelData(0);
+for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+const source = this.ctx.createBufferSource(); source.buffer = buffer; const gain = this.ctx.createGain();
+gain.gain.setValueAtTime(0.3, this.ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+source.connect(gain); gain.connect(this.sfxGain); source.start();
+},
+playHit() { this.playTone(440, 0.05, 'square', 0.2); this.playTone(220, 0.1, 'square', 0.15, 0.03); },
+playGameOver() { [330, 294, 262, 196].forEach((f, i) => this.playTone(f, 0.4, 'sine', 0.3, i * 0.3)); },
+playLevelUp() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.playTone(f, 0.2, 'sine', 0.25, i * 0.1)); },
+startMusic() {
+if (!this.ctx) this.init(); this.stopMusic();
+const bpm = 100; const beatInterval = 60 / bpm; let beat = 0;
+const scale = [110, 130.81, 146.83, 164.81, 196, 220, 261.63, 293.66];
+this.musicInterval = setInterval(() => {
+if (this.isMuted) return;
+if (beat % 4 === 0) this.playTone(scale[0] / 2, beatInterval * 2, 'sawtooth', 0.15);
+if (beat % 4 === 2) this.playTone(scale[3] / 2, beatInterval * 2, 'sawtooth', 0.12);
+if (beat % 8 === 0 || beat % 8 === 3 || beat % 8 === 6) { const note = scale[(beat * 2) % scale.length]; this.playTone(note, beatInterval * 1.5, 'sine', 0.1); }
+if (beat % 2 === 0) this.playTone(8000, 0.02, 'square', 0.03);
+beat++;
+}, beatInterval * 1000);
+},
+stopMusic() { if (this.musicInterval) { clearInterval(this.musicInterval); this.musicInterval = null; } },
+toggleMute() { this.isMuted = !this.isMuted; this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.4, this.ctx.currentTime); return this.isMuted; }
+};
+function toggleMusic() { const muted = AudioEngine.toggleMute(); document.getElementById('musicBtn').textContent = muted ? '🔇' : '🎵'; document.getElementById('musicBtn').classList.toggle('muted', muted); }
+
+let tdCanvas, tdCtx, tdRunning = false;
+let tdState = { wave: 1, lives: 20, money: 150, score: 0, towers: [], enemies: [], projectiles: [], particles: [], selectedTower: 'laser', waveActive: false, waveEnemies: 0, gridSize: 40, path: [], mapW: 0, mapH: 0 };
+const TOWER_TYPES = {
+laser: { cost: 50, damage: 15, range: 120, fireRate: 30, color: '#00f0ff', name: 'Laser' },
+freeze: { cost: 80, damage: 5, range: 100, fireRate: 20, color: '#00aaff', name: 'Freeze', slow: 0.5 },
+blast: { cost: 120, damage: 40, range: 80, fireRate: 60, color: '#ff00aa', name: 'Blast', splash: 60 },
+sniper: { cost: 200, damage: 100, range: 250, fireRate: 90, color: '#ffcc00', name: 'Sniper' }
+};
+function initTD() {
+tdCanvas = document.getElementById('tdCanvas'); tdCtx = tdCanvas.getContext('2d');
+const container = tdCanvas.parentElement; tdCanvas.width = container.clientWidth - 200; tdCanvas.height = container.clientHeight;
+tdState.mapW = Math.floor(tdCanvas.width / tdState.gridSize); tdState.mapH = Math.floor(tdCanvas.height / tdState.gridSize);
+tdState.path = []; let x = 0, y = Math.floor(tdState.mapH / 2); tdState.path.push({x, y});
+while (x < tdState.mapW - 1) {
+const moves = [];
+if (x < tdState.mapW - 1) moves.push({dx: 1, dy: 0});
+if (y > 2 && tdState.path[tdState.path.length-1].dy !== 1) moves.push({dx: 0, dy: -1});
+if (y < tdState.mapH - 3 && tdState.path[tdState.path.length-1].dy !== -1) moves.push({dx: 0, dy: 1});
+const move = moves[Math.floor(Math.random() * moves.length)];
+if (move.dx === 1) { const len = Math.min(3 + Math.floor(Math.random() * 4), tdState.mapW - x - 1); for (let i = 0; i < len; i++) { x++; tdState.path.push({x, y, dx: 1, dy: 0}); } }
+else { const len = Math.min(2 + Math.floor(Math.random() * 3), move.dy > 0 ? tdState.mapH - y - 1 : y); for (let i = 0; i < len; i++) { y += move.dy; tdState.path.push({x, y, dx: 0, dy: move.dy}); } }
+}
+tdState.towers = []; tdState.enemies = []; tdState.projectiles = []; tdState.particles = [];
+tdState.wave = 1; tdState.lives = 20; tdState.money = 150; tdState.score = 0; tdState.waveActive = false;
+updateTDUI(); tdRunning = true; tdLoop();
+}
+function tdSelectTower(type) { tdState.selectedTower = type; document.querySelectorAll('.tower-btn').forEach(b => b.classList.remove('selected')); document.getElementById('btn-' + type).classList.add('selected'); }
+function tdStartWave() { if (tdState.waveActive) return; tdState.waveActive = true; tdState.waveEnemies = 5 + tdState.wave * 3; tdState.enemiesSpawned = 0; tdState.spawnTimer = 0; }
+
+document.getElementById('tdCanvas').addEventListener('click', (e) => {
+if (!tdRunning) return;
+const rect = tdCanvas.getBoundingClientRect();
+const gx = Math.floor((e.clientX - rect.left) / tdState.gridSize);
+const gy = Math.floor((e.clientY - rect.top) / tdState.gridSize);
+const onPath = tdState.path.some(p => p.x === gx && p.y === gy); if (onPath) return;
+const occupied = tdState.towers.some(t => t.gx === gx && t.gy === gy); if (occupied) return;
+const type = TOWER_TYPES[tdState.selectedTower];
+if (tdState.money >= type.cost) {
+tdState.money -= type.cost;
+tdState.towers.push({ gx, gy, x: gx * tdState.gridSize + tdState.gridSize/2, y: gy * tdState.gridSize + tdState.gridSize/2, type: tdState.selectedTower, ...type, cooldown: 0, angle: 0 });
+AudioEngine.playTone(600, 0.1, 'sine', 0.2); updateTDUI();
+}
+});
+
+function tdLoop() {
+if (!tdRunning) return;
+tdCtx.fillStyle = '#0a0a0f'; tdCtx.fillRect(0, 0, tdCanvas.width, tdCanvas.height);
+tdCtx.strokeStyle = '#00f0ff08'; tdCtx.lineWidth = 1;
+for (let x = 0; x <= tdCanvas.width; x += tdState.gridSize) { tdCtx.beginPath(); tdCtx.moveTo(x, 0); tdCtx.lineTo(x, tdCanvas.height); tdCtx.stroke(); }
+for (let y = 0; y <= tdCanvas.height; y += tdState.gridSize) { tdCtx.beginPath(); tdCtx.moveTo(0, y); tdCtx.lineTo(tdCanvas.width, y); tdCtx.stroke(); }
+tdCtx.strokeStyle = '#00f0ff30'; tdCtx.lineWidth = tdState.gridSize * 0.6; tdCtx.lineCap = 'round'; tdCtx.lineJoin = 'round';
+tdCtx.shadowColor = '#00f0ff'; tdCtx.shadowBlur = 15; tdCtx.beginPath();
+tdState.path.forEach((p, i) => { const px = p.x * tdState.gridSize + tdState.gridSize/2; const py = p.y * tdState.gridSize + tdState.gridSize/2; if (i === 0) tdCtx.moveTo(px, py); else tdCtx.lineTo(px, py); });
+tdCtx.stroke(); tdCtx.shadowBlur = 0;
+
+if (tdState.waveActive && tdState.enemiesSpawned < tdState.waveEnemies) {
+tdState.spawnTimer++; if (tdState.spawnTimer > 40) {
+tdState.spawnTimer = 0; const start = tdState.path[0]; const hp = 20 + tdState.wave * 8; const speed = 1 + tdState.wave * 0.1;
+tdState.enemies.push({ x: start.x * tdState.gridSize + tdState.gridSize/2, y: start.y * tdState.gridSize + tdState.gridSize/2, pathIndex: 0, hp, maxHp: hp, speed, baseSpeed: speed, frozen: 0, color: `hsl(${Math.random() * 60 + 300}, 100%, 60%)` });
+tdState.enemiesSpawned++;
+}
+}
+
+tdState.enemies = tdState.enemies.filter(e => {
+if (e.frozen > 0) { e.frozen--; e.speed = e.baseSpeed * 0.3; } else { e.speed = e.baseSpeed; }
+const target = tdState.path[Math.min(e.pathIndex + 1, tdState.path.length - 1)];
+const tx = target.x * tdState.gridSize + tdState.gridSize/2; const ty = target.y * tdState.gridSize + tdState.gridSize/2;
+const dx = tx - e.x, dy = ty - e.y; const dist = Math.sqrt(dx*dx + dy*dy);
+if (dist < e.speed) {
+e.pathIndex++; if (e.pathIndex >= tdState.path.length - 1) { tdState.lives--; updateTDUI(); if (tdState.lives <= 0) { tdGameOver(); } return false; }
+} else { e.x += (dx / dist) * e.speed; e.y += (dy / dist) * e.speed; }
+tdCtx.beginPath(); tdCtx.arc(e.x, e.y, 10, 0, Math.PI * 2); tdCtx.fillStyle = e.color; tdCtx.shadowColor = e.color; tdCtx.shadowBlur = 10; tdCtx.fill(); tdCtx.shadowBlur = 0;
+tdCtx.fillStyle = '#ff000060'; tdCtx.fillRect(e.x - 12, e.y - 18, 24, 4);
+tdCtx.fillStyle = '#00ff00'; tdCtx.fillRect(e.x - 12, e.y - 18, 24 * (e.hp / e.maxHp), 4);
+return e.hp > 0;
+});
+
+tdState.towers.forEach(t => {
+tdCtx.fillStyle = t.color + '30'; tdCtx.fillRect(t.x - 15, t.y - 15, 30, 30);
+tdCtx.strokeStyle = t.color; tdCtx.lineWidth = 2; tdCtx.strokeRect(t.x - 15, t.y - 15, 30, 30);
+tdCtx.save(); tdCtx.translate(t.x, t.y); tdCtx.rotate(t.angle); tdCtx.fillStyle = t.color; tdCtx.shadowColor = t.color; tdCtx.shadowBlur = 15;
+if (t.type === 'laser') { tdCtx.fillRect(-3, -12, 6, 24); tdCtx.beginPath(); tdCtx.arc(0, 0, 8, 0, Math.PI*2); tdCtx.fill(); }
+else if (t.type === 'freeze') { tdCtx.beginPath(); tdCtx.moveTo(0, -12); tdCtx.lineTo(10, 8); tdCtx.lineTo(-10, 8); tdCtx.closePath(); tdCtx.fill(); }
+else if (t.type === 'blast') { tdCtx.fillRect(-10, -10, 20, 20); tdCtx.strokeStyle = '#fff'; tdCtx.strokeRect(-6, -6, 12, 12); }
+else { tdCtx.fillRect(-2, -18, 4, 36); tdCtx.beginPath(); tdCtx.arc(0, -5, 6, 0, Math.PI*2); tdCtx.fill(); }
+tdCtx.restore(); tdCtx.shadowBlur = 0;
+if (t.cooldown > 0) t.cooldown--;
+let target = null; let minDist = t.range;
+tdState.enemies.forEach(e => { const d = Math.hypot(e.x - t.x, e.y - t.y); if (d < minDist) { minDist = d; target = e; } });
+if (target) {
+t.angle = Math.atan2(target.y - t.y, target.x - t.x) + Math.PI/2;
+if (t.cooldown <= 0) { t.cooldown = t.fireRate; tdState.projectiles.push({ x: t.x, y: t.y, target, speed: 8, damage: t.damage, color: t.color, type: t.type, splash: t.splash, slow: t.slow }); AudioEngine.playLaser(); }
+}
+});
+
+tdState.projectiles = tdState.projectiles.filter(p => {
+if (!tdState.enemies.includes(p.target)) return false;
+const dx = p.target.x - p.x; const dy = p.target.y - p.y; const dist = Math.hypot(dx, dy);
+if (dist < p.speed) {
+if (p.type === 'blast') { tdState.enemies.forEach(e => { if (Math.hypot(e.x - p.target.x, e.y - p.target.y) < p.splash) e.hp -= p.damage; }); AudioEngine.playExplosion(); for (let i = 0; i < 10; i++) tdState.particles.push({ x: p.target.x, y: p.target.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 20, color: p.color }); }
+else { p.target.hp -= p.damage; if (p.slow) p.target.frozen = 60; AudioEngine.playHit(); }
+if (p.target.hp <= 0) { tdState.money += 5 + tdState.wave; tdState.score += 10 * tdState.wave; updateTDUI(); for (let i = 0; i < 5; i++) tdState.particles.push({ x: p.target.x, y: p.target.y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 15, color: '#ff00aa' }); }
+return false;
+}
+p.x += (dx / dist) * p.speed; p.y += (dy / dist) * p.speed;
+tdCtx.beginPath(); tdCtx.arc(p.x, p.y, 4, 0, Math.PI * 2); tdCtx.fillStyle = p.color; tdCtx.shadowColor = p.color; tdCtx.shadowBlur = 8; tdCtx.fill(); tdCtx.shadowBlur = 0;
+return true;
+});
+
+tdState.particles = tdState.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.life--; if (p.life <= 0) return false; tdCtx.globalAlpha = p.life / 20; tdCtx.fillStyle = p.color; tdCtx.fillRect(p.x - 2, p.y - 2, 4, 4); tdCtx.globalAlpha = 1; return true; });
+
+if (tdState.waveActive && tdState.enemiesSpawned >= tdState.waveEnemies && tdState.enemies.length === 0) { tdState.waveActive = false; tdState.wave++; tdState.money += 25; updateTDUI(); AudioEngine.playLevelUp(); }
+requestAnimationFrame(tdLoop);
+}
+function updateTDUI() { document.getElementById('td-wave').textContent = tdState.wave; document.getElementById('td-lives').textContent = tdState.lives; document.getElementById('td-money').textContent = tdState.money; document.getElementById('td-score').textContent = tdState.score; }
+function tdGameOver() { tdRunning = false; AudioEngine.playGameOver(); document.getElementById('td-overlay-title').textContent = 'GAME OVER'; document.getElementById('td-overlay-msg').textContent = `Final Score: ${tdState.score} | Wave: ${tdState.wave}`; document.getElementById('td-overlay').classList.add('active'); }
+function tdRestart() { document.getElementById('td-overlay').classList.remove('active'); initTD(); }
+function tdTogglePause() { tdRunning = !tdRunning; if (tdRunning) tdLoop(); }
+
+initTD();
+AudioEngine.startMusic();
+</script>
+</body>
+</html>

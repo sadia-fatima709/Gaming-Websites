@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Rhythm | NEXUS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a0a0f; color: #e0e0ff; font-family: 'Rajdhani', sans-serif; overflow: hidden; height: 100vh; width: 100vw; }
+
+.game-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: linear-gradient(90deg, #0a0a1a, #1a1a3a, #0a0a1a); border-bottom: 2px solid #00f0ff40; z-index: 10; }
+.game-title { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: #00f0ff; text-shadow: 0 0 10px #00f0ff; }
+.game-stats { display: flex; gap: 2rem; font-size: 1rem; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat-label { color: #8888aa; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; }
+.stat-value { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: #ff00aa; text-shadow: 0 0 8px #ff00aa; }
+.btn { padding: 8px 20px; background: transparent; border: 2px solid #00f0ff; color: #00f0ff; font-family: 'Orbitron', sans-serif; font-size: 0.85rem; cursor: pointer; border-radius: 4px; transition: all 0.3s; text-transform: uppercase; letter-spacing: 2px; }
+.btn:hover { background: #00f0ff; color: #0a0a0f; box-shadow: 0 0 20px #00f0ff; }
+.btn-danger { border-color: #ff00aa; color: #ff00aa; }
+.btn-danger:hover { background: #ff00aa; color: #fff; box-shadow: 0 0 20px #ff00aa; }
+.game-canvas-container { flex: 1; position: relative; overflow: hidden; }
+canvas { display: block; }
+
+.overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 5, 15, 0.92); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+.overlay.active { display: flex; }
+.overlay h2 { font-family: 'Orbitron', sans-serif; font-size: 3rem; margin-bottom: 1rem; }
+.overlay p { font-size: 1.2rem; color: #a0a0cc; margin-bottom: 2rem; }
+.overlay-buttons { display: flex; gap: 1rem; }
+
+.music-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 1000; width: 50px; height: 50px; border-radius: 50%; background: #0a0a1a; border: 2px solid #00f0ff; color: #00f0ff; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+.music-toggle:hover { box-shadow: 0 0 20px #00f0ff; }
+.music-toggle.muted { border-color: #ff00aa; color: #ff00aa; }
+</style>
+</head>
+<body>
+<div style="display: flex; flex-direction: column; height: 100vh;">
+<div class="game-header">
+<div class="game-title">🎵 NEON RHYTHM</div>
+<div class="game-stats">
+<div class="stat"><span class="stat-label">Combo</span><span class="stat-value" id="rh-combo">0</span></div>
+<div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="rh-score">0</span></div>
+<div class="stat"><span class="stat-label">Accuracy</span><span class="stat-value" id="rh-acc">100%</span></div>
+</div>
+<div>
+<button class="btn" onclick="rhTogglePause()">⏸ Pause</button>
+<button class="btn btn-danger" onclick="window.location.href='../../index.html'">✕ Exit</button>
+</div>
+</div>
+<div class="game-canvas-container">
+<canvas id="rhCanvas"></canvas>
+</div>
+<div class="overlay" id="rh-overlay">
+<h2 id="rh-overlay-title" style="color: #ff00aa;">SONG COMPLETE</h2>
+<p id="rh-overlay-msg">Score: 0</p>
+<div class="overlay-buttons">
+<button class="btn" onclick="rhRestart()">↻ Restart</button>
+<button class="btn btn-danger" onclick="window.location.href='../../index.html'">🏠 Menu</button>
+</div>
+</div>
+</div>
+<button class="music-toggle" id="musicBtn" onclick="toggleMusic()">🎵</button>
+
+<script>
+const AudioEngine = {
+ctx: null, masterGain: null, sfxGain: null, isMuted: false, musicInterval: null, initialized: false,
+
+init() {
+    if (this.initialized && this.ctx && this.ctx.state !== 'closed') return;
+    try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.4;
+        this.masterGain.connect(this.ctx.destination);
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.5;
+        this.sfxGain.connect(this.masterGain);
+        this.initialized = true;
+    } catch(e) {
+        console.warn('Audio init failed:', e);
+    }
+},
+
+ensureCtx() {
+    if (!this.initialized || !this.ctx) {
+        this.init();
+    }
+    // Resume if suspended (browser autoplay policy)
+    if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+    }
+    return this.ctx && this.ctx.state !== 'closed';
+},
+
+playTone(freq, duration, type, volume, when) {
+    if (!this.ensureCtx()) return;
+
+    // FIX: Validate all numeric parameters
+    const now = this.ctx.currentTime;
+    if (!isFinite(now) || now < 0) {
+        console.warn('Invalid audio context time:', now);
+        return;
+    }
+    if (!isFinite(freq) || freq <= 0) freq = 440;
+    if (!isFinite(duration) || duration <= 0) duration = 0.1;
+    if (!isFinite(volume) || volume < 0) volume = 0.1;
+    if (!isFinite(when) || when < 0) when = 0;
+
+    const startTime = now + when;
+    const endTime = startTime + duration;
+
+    try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(volume, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, endTime);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(startTime);
+        osc.stop(endTime);
+    } catch(e) {
+        console.warn('playTone error:', e);
+    }
+},
+
+playRhythmHit(quality) {
+    const freqs = quality === 'perfect' ? [880, 1100, 1320] : quality === 'good' ? [660, 880] : [440];
+    freqs.forEach((f, i) => this.playTone(f, 0.1, 'square', 0.15, i * 0.02));
+},
+
+playMiss() {
+    this.playTone(200, 0.2, 'sawtooth', 0.2, 0);
+},
+
+playLevelUp() {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => this.playTone(f, 0.2, 'sine', 0.25, i * 0.1));
+},
+
+startMusic() {
+    if (!this.ensureCtx()) return;
+    this.stopMusic();
+    const bpm = 128;
+    const beatInterval = 60 / bpm;
+    let beat = 0;
+    const scale = [130.81, 146.83, 164.81, 196, 220, 261.63, 293.66, 329.63];
+    this.musicInterval = setInterval(() => {
+        if (this.isMuted) return;
+        if (!this.ctx || this.ctx.state === 'closed') {
+            this.stopMusic();
+            return;
+        }
+        try {
+            if (beat % 4 === 0) this.playTone(scale[0] / 2, beatInterval * 2, 'sawtooth', 0.15, 0);
+            if (beat % 4 === 2) this.playTone(scale[3] / 2, beatInterval * 2, 'sawtooth', 0.12, 0);
+            const note = scale[beat % scale.length];
+            this.playTone(note, beatInterval * 0.8, 'sine', 0.08, 0);
+            if (beat % 2 === 0) this.playTone(note * 2, beatInterval * 0.5, 'triangle', 0.06, 0);
+            if (beat % 2 === 0) this.playTone(8000, 0.02, 'square', 0.03, 0);
+            beat++;
+        } catch(e) {
+            console.warn('Music error:', e);
+        }
+    }, beatInterval * 1000);
+},
+
+stopMusic() {
+    if (this.musicInterval) {
+        clearInterval(this.musicInterval);
+        this.musicInterval = null;
+    }
+},
+
+toggleMute() {
+    this.isMuted = !this.isMuted;
+    if (this.masterGain && this.ctx && this.ctx.state !== 'closed') {
+        try {
+            this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.4, this.ctx.currentTime);
+        } catch(e) {
+            console.warn('Mute toggle error:', e);
+        }
+    }
+    return this.isMuted;
+}
+};
+
+function toggleMusic() {
+    const muted = AudioEngine.toggleMute();
+    document.getElementById('musicBtn').textContent = muted ? '🔇' : '🎵';
+    document.getElementById('musicBtn').classList.toggle('muted', muted);
+}
+
+let rhCanvas, rhCtx, rhRunning = false, rhPaused = false;
+let rhAnimationId = null;
+let rhState = {
+    notes: [], score: 0, combo: 0, maxCombo: 0, totalNotes: 0, hitNotes: 0,
+    perfectHits: 0, goodHits: 0, laneKeys: ['d', 'f', 'j', 'k'],
+    lanePressed: [false, false, false, false], startTime: 0,
+    laneFlash: [0, 0, 0, 0], laneMissFlash: [0, 0, 0, 0]
+};
+
+// Song generation
+const SONG_DATA = [];
+const patterns = [
+    [0], [2], [1], [3], [0, 2], [1, 3], [0, 1], [2, 3],
+    [0], [1], [2], [3], [0, 1, 2], [1, 2, 3], [0, 3], [0, 2]
+];
+const bpm = 128;
+const secondsPerBeat = 60 / bpm;
+const approachTime = 2.0;
+
+for (let beat = 0; beat < 200; beat++) {
+    const pattern = patterns[beat % patterns.length];
+    pattern.forEach(lane => {
+        SONG_DATA.push({
+            lane: lane,
+            hitTime: beat * secondsPerBeat + 2.0,
+            hit: false, missed: false, processed: false
+        });
+    });
+}
+
+function initRhythm() {
+    rhCanvas = document.getElementById('rhCanvas');
+    rhCtx = rhCanvas.getContext('2d');
+    const container = rhCanvas.parentElement;
+    rhCanvas.width = container.clientWidth;
+    rhCanvas.height = container.clientHeight;
+
+    // FIX: Deep clone notes and reset all state
+    rhState.notes = JSON.parse(JSON.stringify(SONG_DATA));
+    rhState.score = 0;
+    rhState.combo = 0;
+    rhState.maxCombo = 0;
+    rhState.totalNotes = SONG_DATA.length;
+    rhState.hitNotes = 0;
+    rhState.perfectHits = 0;
+    rhState.goodHits = 0;
+    rhState.startTime = Date.now();
+    rhState.lanePressed = [false, false, false, false];
+    rhState.laneFlash = [0, 0, 0, 0];
+    rhState.laneMissFlash = [0, 0, 0, 0];
+    rhEffects = [];
+    rhPaused = false;
+
+    updateRhUI();
+    rhRunning = true;
+
+    // FIX: Cancel any existing animation frame before starting new one
+    if (rhAnimationId) {
+        cancelAnimationFrame(rhAnimationId);
+        rhAnimationId = null;
+    }
+
+    rhLoop();
+}
+
+function getNoteY(note, elapsed, targetY) {
+    const timeUntilHit = note.hitTime - elapsed;
+    const progress = 1 - (timeUntilHit / approachTime);
+    return -40 + progress * (targetY + 40);
+}
+
+// FIX: Remove old listeners before adding new ones to prevent duplicates
+let keydownHandler = null;
+let keyupHandler = null;
+let pointerHandler = null;
+
+function setupInputHandlers() {
+    // Remove old handlers
+    if (keydownHandler) document.removeEventListener('keydown', keydownHandler);
+    if (keyupHandler) document.removeEventListener('keyup', keyupHandler);
+    if (pointerHandler && rhCanvas) {
+        rhCanvas.removeEventListener('mousedown', pointerHandler);
+        rhCanvas.removeEventListener('touchstart', pointerHandler);
+    }
+
+    keydownHandler = (e) => {
+        const lane = rhState.laneKeys.indexOf(e.key.toLowerCase());
+        if (lane >= 0) {
+            e.preventDefault();
+            if (!rhState.lanePressed[lane]) {
+                rhState.lanePressed[lane] = true;
+                rhState.laneFlash[lane] = 1;
+                rhCheckHit(lane);
+            }
+        }
+    };
+
+    keyupHandler = (e) => {
+        const lane = rhState.laneKeys.indexOf(e.key.toLowerCase());
+        if (lane >= 0) {
+            e.preventDefault();
+            rhState.lanePressed[lane] = false;
+        }
+    };
+
+    pointerHandler = (e) => {
+        e.preventDefault();
+        if (!rhRunning || rhPaused) return;
+        const rect = rhCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const laneWidth = rhCanvas.width / 4;
+        const lane = Math.floor((clientX - rect.left) / laneWidth);
+        if (lane >= 0 && lane < 4) {
+            rhState.lanePressed[lane] = true;
+            rhState.laneFlash[lane] = 1;
+            rhCheckHit(lane);
+            setTimeout(() => { if (!rhState.lanePressed[lane]) rhState.lanePressed[lane] = false; }, 100);
+        }
+    };
+
+    document.addEventListener('keydown', keydownHandler);
+    document.addEventListener('keyup', keyupHandler);
+    if (rhCanvas) {
+        rhCanvas.addEventListener('mousedown', pointerHandler);
+        rhCanvas.addEventListener('touchstart', pointerHandler);
+    }
+}
+
+function rhCheckHit(lane) {
+    if (!rhRunning || rhPaused) return;
+    const targetY = rhCanvas.height - 80;
+    let bestNote = null;
+    let bestDist = Infinity;
+    const elapsed = (Date.now() - rhState.startTime) / 1000;
+
+    rhState.notes.forEach(n => {
+        if (n.lane === lane && !n.hit && !n.missed) {
+            const noteY = getNoteY(n, elapsed, targetY);
+            const dist = Math.abs(noteY - targetY);
+            if (dist < bestDist && dist < 50) {
+                bestDist = dist;
+                bestNote = n;
+            }
+        }
+    });
+
+    if (bestNote) {
+        bestNote.hit = true;
+        rhState.hitNotes++;
+
+        if (bestDist < 15) {
+            rhState.combo++;
+            rhState.score += Math.floor(300 * (1 + rhState.combo * 0.1));
+            rhState.perfectHits++;
+            AudioEngine.playRhythmHit('perfect');
+            rhSpawnEffect(lane, 'PERFECT', '#00f0ff');
+        } else if (bestDist < 35) {
+            rhState.combo++;
+            rhState.score += Math.floor(100 * (1 + rhState.combo * 0.1));
+            rhState.goodHits++;
+            AudioEngine.playRhythmHit('good');
+            rhSpawnEffect(lane, 'GOOD', '#ffcc00');
+        } else {
+            rhState.combo = 0;
+            AudioEngine.playMiss();
+            rhSpawnEffect(lane, 'MISS', '#ff0044');
+        }
+
+        if (rhState.combo > rhState.maxCombo) rhState.maxCombo = rhState.combo;
+        updateRhUI();
+    } else {
+        // Wrong key / no note nearby - flash lane red
+        rhState.laneMissFlash[lane] = 1;
+        AudioEngine.playMiss();
+        rhState.combo = 0;
+        updateRhUI();
+    }
+}
+
+let rhEffects = [];
+function rhSpawnEffect(lane, text, color) {
+    const laneWidth = rhCanvas.width / 4;
+    const laneX = lane * laneWidth + laneWidth / 2;
+    rhEffects.push({x: laneX, y: rhCanvas.height - 140, text, color, life: 45, scale: 0.8});
+}
+
+function updateRhUI() {
+    document.getElementById('rh-combo').textContent = rhState.combo;
+    document.getElementById('rh-score').textContent = rhState.score;
+    const acc = rhState.hitNotes > 0
+        ? Math.floor((rhState.perfectHits * 100 + rhState.goodHits * 50) / rhState.totalNotes)
+        : 100;
+    document.getElementById('rh-acc').textContent = Math.min(100, acc) + '%';
+}
+
+function rhLoop() {
+    if (!rhRunning) return;
+    if (rhPaused) {
+        rhAnimationId = requestAnimationFrame(rhLoop);
+        return;
+    }
+
+    const elapsed = (Date.now() - rhState.startTime) / 1000;
+    const targetY = rhCanvas.height - 80;
+    const laneWidth = rhCanvas.width / 4;
+
+    // Clear
+    rhCtx.fillStyle = '#0a0a0f';
+    rhCtx.fillRect(0, 0, rhCanvas.width, rhCanvas.height);
+
+    // Background pulse
+    const pulse = Math.sin(elapsed * 3) * 0.02 + 0.02;
+    rhCtx.fillStyle = `rgba(0, 240, 255, ${pulse})`;
+    rhCtx.fillRect(0, 0, rhCanvas.width, rhCanvas.height);
+
+    // Draw lanes
+    for (let i = 0; i < 4; i++) {
+        const x = i * laneWidth;
+
+        // Lane background
+        let bgAlpha = rhState.lanePressed[i] ? 0.15 : 0.05;
+        if (rhState.laneMissFlash[i] > 0) bgAlpha = rhState.laneMissFlash[i] * 0.2;
+        rhCtx.fillStyle = rhState.laneMissFlash[i] > 0
+            ? `rgba(255, 0, 68, ${bgAlpha})`
+            : `rgba(0, 240, 255, ${bgAlpha})`;
+        rhCtx.fillRect(x, 0, laneWidth, rhCanvas.height);
+
+        // Lane border
+        rhCtx.strokeStyle = '#00f0ff15';
+        rhCtx.lineWidth = 1;
+        rhCtx.strokeRect(x, 0, laneWidth, rhCanvas.height);
+
+        // Target line
+        const targetGlow = rhState.lanePressed[i] ? 30 : (rhState.laneFlash[i] > 0 ? 20 : 10);
+        rhCtx.fillStyle = rhState.laneMissFlash[i] > 0
+            ? `rgba(255, 0, 68, ${0.4 + rhState.laneMissFlash[i] * 0.4})`
+            : `rgba(0, 240, 255, ${rhState.lanePressed[i] ? 0.7 : 0.4})`;
+        rhCtx.shadowColor = rhState.laneMissFlash[i] > 0 ? '#ff0044' : '#00f0ff';
+        rhCtx.shadowBlur = targetGlow;
+        rhCtx.fillRect(x + 10, targetY - 6, laneWidth - 20, 12);
+        rhCtx.shadowBlur = 0;
+
+        // Key label at bottom
+        rhCtx.fillStyle = '#00f0ff80';
+        rhCtx.font = 'bold 16px Orbitron';
+        rhCtx.textAlign = 'center';
+        rhCtx.fillText(rhState.laneKeys[i].toUpperCase(), x + laneWidth / 2, rhCanvas.height - 20);
+
+        // Lane flash decay
+        if (rhState.laneFlash[i] > 0) rhState.laneFlash[i] -= 0.05;
+        if (rhState.laneFlash[i] < 0) rhState.laneFlash[i] = 0;
+        if (rhState.laneMissFlash[i] > 0) rhState.laneMissFlash[i] -= 0.08;
+        if (rhState.laneMissFlash[i] < 0) rhState.laneMissFlash[i] = 0;
+    }
+
+    // Draw notes
+    let activeNotes = 0;
+
+    rhState.notes.forEach(n => {
+        if (n.hit) return;
+
+        const noteY = getNoteY(n, elapsed, targetY);
+
+        // Only render if visible on screen
+        if (noteY < -60 || noteY > rhCanvas.height + 60) {
+            // Mark as missed if passed target by enough time
+            if (!n.missed && !n.hit) {
+                const timeUntilHit = n.hitTime - elapsed;
+                if (timeUntilHit < -0.5) {
+                    n.missed = true;
+                    rhState.combo = 0;
+                    AudioEngine.playMiss();
+                    updateRhUI();
+                }
+            }
+            return;
+        }
+
+        activeNotes++;
+
+        const x = n.lane * laneWidth + laneWidth / 2;
+
+        // Note glow
+        rhCtx.shadowColor = '#ff00aa';
+        rhCtx.shadowBlur = 25;
+
+        // Outer ring
+        rhCtx.beginPath();
+        rhCtx.arc(x, noteY, 22, 0, Math.PI * 2);
+        rhCtx.fillStyle = '#ff00aa';
+        rhCtx.fill();
+
+        // Inner bright
+        rhCtx.beginPath();
+        rhCtx.arc(x, noteY, 14, 0, Math.PI * 2);
+        rhCtx.fillStyle = '#fff';
+        rhCtx.fill();
+
+        rhCtx.shadowBlur = 0;
+
+        // Trail
+        rhCtx.strokeStyle = '#ff00aa40';
+        rhCtx.lineWidth = 4;
+        rhCtx.beginPath();
+        rhCtx.moveTo(x, noteY);
+        rhCtx.lineTo(x, noteY - 40);
+        rhCtx.stroke();
+    });
+
+    // Draw hit effects
+    rhEffects = rhEffects.filter(e => {
+        e.life--;
+        e.y -= 1.5;
+        e.scale += 0.012;
+        if (e.life <= 0) return false;
+
+        rhCtx.save();
+        rhCtx.translate(e.x, e.y);
+        rhCtx.scale(e.scale, e.scale);
+        rhCtx.fillStyle = e.color;
+        rhCtx.shadowColor = e.color;
+        rhCtx.shadowBlur = 15;
+        rhCtx.font = 'bold 22px Orbitron';
+        rhCtx.textAlign = 'center';
+        rhCtx.globalAlpha = e.life / 45;
+        rhCtx.fillText(e.text, 0, 0);
+        rhCtx.restore();
+
+        return true;
+    });
+
+    // Check song end
+    const allProcessed = rhState.notes.every(n => n.hit || n.missed);
+    if (allProcessed && elapsed > 5) {
+        rhRunning = false;
+        AudioEngine.playLevelUp();
+        document.getElementById('rh-overlay-title').textContent = 'SONG COMPLETE';
+        document.getElementById('rh-overlay-msg').textContent =
+            `Score: ${rhState.score} | Max Combo: ${rhState.maxCombo} | Perfect: ${rhState.perfectHits}`;
+        document.getElementById('rh-overlay').classList.add('active');
+        return;
+    }
+
+    rhAnimationId = requestAnimationFrame(rhLoop);
+}
+
+function rhRestart() {
+    // FIX: Proper cleanup before restart
+    rhRunning = false;
+    if (rhAnimationId) {
+        cancelAnimationFrame(rhAnimationId);
+        rhAnimationId = null;
+    }
+    document.getElementById('rh-overlay').classList.remove('active');
+
+    // Re-initialize audio if needed
+    AudioEngine.init();
+
+    initRhythm();
+}
+
+function rhTogglePause() {
+    rhPaused = !rhPaused;
+    const btn = document.querySelector('.btn[onclick="rhTogglePause()"]');
+    if (btn) btn.textContent = rhPaused ? '▶ Resume' : '⏸ Pause';
+}
+
+// Initialize on page load
+window.addEventListener('load', () => {
+    AudioEngine.init();
+    setupInputHandlers();
+    initRhythm();
+    AudioEngine.startMusic();
+});
+
+// Handle window resize
+window.addEventListener('resize', () => {
+    if (rhCanvas) {
+        const container = rhCanvas.parentElement;
+        rhCanvas.width = container.clientWidth;
+        rhCanvas.height = container.clientHeight;
+    }
+});
+</script>
+</body>
+</html>

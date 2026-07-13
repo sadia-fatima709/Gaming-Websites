@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Dungeon | NEXUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon-cyan: #00f0ff; --neon-purple: #b829dd; --neon-pink: #ff2a6d; --neon-green: #39ff14; --dark-bg: #050508; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Rajdhani', sans-serif; background: var(--dark-bg); overflow: hidden; height: 100vh; color: white; }
+        .top-bar { position: fixed; top: 0; width: 100%; height: 55px; background: rgba(5,5,8,0.95); border-bottom: 1px solid rgba(0,240,255,0.1); display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; z-index: 1000; }
+        .logo { font-family: 'Orbitron'; font-size: 1.4rem; background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .back-btn { color: #a0a0b0; text-decoration: none; font-family: 'Orbitron'; font-size: 0.8rem; text-transform: uppercase; transition: 0.3s; }
+        .back-btn:hover { color: var(--neon-cyan); }
+        .stats { display: flex; gap: 2rem; font-family: 'Orbitron'; font-size: 0.85rem; }
+        .stat span { color: var(--neon-pink); }
+        .game-wrap { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding-top: 55px; }
+        canvas { border: 2px solid rgba(0,240,255,0.2); box-shadow: 0 0 40px rgba(0,240,255,0.1); background: #080810; max-width: 95vw; cursor: crosshair; }
+        .overlay { position: fixed; inset: 0; background: rgba(5,5,8,0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; transition: opacity 0.5s; }
+        .overlay.hidden { opacity: 0; pointer-events: none; }
+        .overlay h1 { font-family: 'Orbitron'; font-size: 3rem; background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem; }
+        .overlay p { color: #a0a0b0; margin-bottom: 2rem; font-size: 1.1rem; max-width: 500px; text-align: center; }
+        .controls { display: flex; gap: 2rem; margin-bottom: 2rem; color: #a0a0b0; flex-wrap: wrap; justify-content: center; }
+        .key { display: inline-block; padding: 0.3rem 0.8rem; border: 1px solid var(--neon-pink); color: var(--neon-pink); font-family: 'Orbitron'; font-size: 0.75rem; border-radius: 3px; }
+        .btn { padding: 1rem 3rem; font-family: 'Orbitron'; font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple)); color: var(--dark-bg); box-shadow: 0 0 30px rgba(255,42,109,0.3); transition: 0.3s; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 40px rgba(255,42,109,0.5); }
+        .hp-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 200px; height: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,42,109,0.3); z-index: 100; }
+        .hp-fill { height: 100%; background: linear-gradient(90deg, #ff2a6d, #b829dd); transition: width 0.3s; box-shadow: 0 0 10px rgba(255,42,109,0.5); }
+        .hp-text { position: fixed; bottom: 35px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron'; font-size: 0.75rem; color: #ff2a6d; z-index: 100; }
+    
+        .music-toggle { position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,42,109,0.2); color: #ff2a6d; padding: 8px 16px; font-family: 'Orbitron'; font-size: 0.7rem; cursor: pointer; border-radius: 4px; z-index: 100; transition: 0.3s; }
+        .music-toggle:hover { border-color: #ff2a6d; box-shadow: 0 0 15px rgba(255,42,109,0.3); }
+        .music-toggle.muted { color: #a0a0b0; border-color: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo">NEXUS</div>
+        <div class="stats">
+            <div class="stat">FLOOR: <span id="floor">1</span></div>
+            <div class="stat">KILLS: <span id="kills">0</span></div>
+        </div>
+        <a href="../../index.html#games" class="back-btn">← Back</a>
+    </div>
+    <div class="game-wrap"><canvas id="c" width="800" height="600"></canvas></div>
+    <div class="hp-text">HP</div>
+    <div class="hp-bar"><div class="hp-fill" id="hp" style="width: 100%;"></div></div>
+    <div class="overlay" id="start">
+        <h1>NEON DUNGEON</h1>
+        <p>Descend into the procedural neon labyrinth. Clear each floor to advance deeper.</p>
+        <div class="controls"><span><span class="key">WASD</span> Move</span><span><span class="key">MOUSE</span> Aim</span><span><span class="key">CLICK</span> Shoot</span></div>
+        <button class="btn" onclick="startGame()">Enter Dungeon</button>
+    </div>
+    <div class="overlay hidden" id="over">
+        <h1 style="color: var(--neon-pink);">TERMINATED</h1>
+        <p>The dungeon claims another soul.</p>
+        <button class="btn" onclick="restart()">Reincarnate</button>
+    </div>
+    <div class="overlay hidden" id="win">
+        <h1 style="background: linear-gradient(135deg, #ffa500, #ff2a6d); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">DUNGEON CLEARED</h1>
+        <p>You have conquered the neon depths.</p>
+        <button class="btn" onclick="restart()">Play Again</button>
+    </div>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let running = false, floor = 1, kills = 0, camera = {x:0, y:0};
+let player, bullets, enemies, particles, items, walls, exit, rooms;
+const TILE = 40, VIEW_W = 20, VIEW_H = 15;
+
+function generateFloor(f) {
+    floor = f; kills = 0;
+    const mapW = 30 + f*5, mapH = 20 + f*3;
+    walls = []; rooms = []; enemies = []; items = []; exit = null; bullets = []; particles = [];
+
+    // Generate rooms
+    const roomCount = 4 + f;
+    for(let i=0; i<roomCount; i++) {
+        const rw = 4 + Math.floor(Math.random()*4);
+        const rh = 4 + Math.floor(Math.random()*4);
+        const rx = 2 + Math.floor(Math.random()*(mapW-rw-4));
+        const ry = 2 + Math.floor(Math.random()*(mapH-rh-4));
+        rooms.push({x: rx, y: ry, w: rw, h: rh, cx: rx+rw/2, cy: ry+rh/2});
+    }
+
+    // Build walls from rooms
+    for(let y=0; y<mapH; y++) {
+        for(let x=0; x<mapW; x++) {
+            let inRoom = false;
+            rooms.forEach(r => { if(x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h) inRoom = true; });
+            if(!inRoom) walls.push({x: x*TILE, y: y*TILE, w: TILE, h: TILE});
+        }
+    }
+
+    // Connect rooms with corridors
+    for(let i=0; i<rooms.length-1; i++) {
+        const r1 = rooms[i], r2 = rooms[i+1];
+        let cx = Math.floor(r1.cx), cy = Math.floor(r1.cy);
+        const tx = Math.floor(r2.cx), ty = Math.floor(r2.cy);
+        while(cx !== tx) {
+            walls = walls.filter(w => !(w.x === cx*TILE && w.y === cy*TILE));
+            cx += cx < tx ? 1 : -1;
+        }
+        while(cy !== ty) {
+            walls = walls.filter(w => !(w.x === cx*TILE && w.y === cy*TILE));
+            cy += cy < ty ? 1 : -1;
+        }
+    }
+
+    // Player in first room
+    const startRoom = rooms[0];
+    player = { x: (startRoom.cx)*TILE, y: (startRoom.cy)*TILE, r: 12, hp: 100, maxHp: 100, speed: 4, invincible: 0 };
+
+    // Exit in last room
+    const endRoom = rooms[rooms.length-1];
+    exit = { x: endRoom.cx*TILE, y: endRoom.cy*TILE, r: 20 };
+
+    // Enemies in other rooms
+    for(let i=1; i<rooms.length-1; i++) {
+        const r = rooms[i];
+        const count = 1 + Math.floor(Math.random()*f);
+        for(let j=0; j<count; j++) {
+            enemies.push({
+                x: (r.x + 1 + Math.random()*(r.w-2))*TILE,
+                y: (r.y + 1 + Math.random()*(r.h-2))*TILE,
+                r: 14, hp: 20 + f*5, maxHp: 20 + f*5,
+                speed: 1 + f*0.2, damage: 10 + f*2,
+                color: f > 3 ? '#b829dd' : '#ff2a6d',
+                shootCooldown: 0, type: Math.random()<0.3?'shooter':'chaser'
+            });
+        }
+    }
+
+    // Items
+    rooms.forEach((r, i) => {
+        if(i===0 || i===rooms.length-1) return;
+        if(Math.random()<0.4) items.push({x: (r.x+r.w/2)*TILE, y: (r.y+r.h/2)*TILE, r: 10, type: Math.random()<0.6?'health':'speed', taken: false});
+    });
+
+    document.getElementById('floor').textContent = floor;
+    document.getElementById('kills').textContent = kills;
+}
+
+const keys = {};
+let mouseX = 0, mouseY = 0;
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+c.addEventListener('mousemove', e => { const rect = c.getBoundingClientRect(); mouseX = (e.clientX-rect.left)*(c.width/rect.width); mouseY = (e.clientY-rect.top)*(c.height/rect.height); });
+c.addEventListener('mousedown', e => {
+    if(!running) return;
+    const px = player.x - camera.x + c.width/2;
+    const py = player.y - camera.y + c.height/2;
+    const angle = Math.atan2(mouseY - py, mouseX - px);
+    bullets.push({x: player.x, y: player.y, vx: Math.cos(angle)*10, vy: Math.sin(angle)*10, r: 4, life: 60});
+});
+
+function update() {
+    if(!running) return;
+
+    // Player movement
+    let dx = 0, dy = 0;
+    if(keys['w'] || keys['arrowup']) dy -= 1;
+    if(keys['s'] || keys['arrowdown']) dy += 1;
+    if(keys['a'] || keys['arrowleft']) dx -= 1;
+    if(keys['d'] || keys['arrowright']) dx += 1;
+    if(dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+
+    const nextX = player.x + dx * player.speed;
+    const nextY = player.y + dy * player.speed;
+
+    // Wall collision
+    let hitX = false, hitY = false;
+    walls.forEach(w => { if(rectCircle(w.x, w.y, w.w, w.h, nextX, player.y, player.r)) hitX = true; });
+    walls.forEach(w => { if(rectCircle(w.x, w.y, w.w, w.h, player.x, nextY, player.r)) hitY = true; });
+
+    if(!hitX) player.x = nextX;
+    if(!hitY) player.y = nextY;
+
+    // Camera follow
+    camera.x += (player.x - camera.x) * 0.1;
+    camera.y += (player.y - camera.y) * 0.1;
+
+    // Bullets
+    bullets.forEach((b, i) => {
+        b.x += b.vx; b.y += b.vy; b.life--;
+        if(b.life <= 0) bullets.splice(i, 1);
+        // Hit walls
+        walls.forEach(w => { if(rectCircle(w.x, w.y, w.w, w.h, b.x, b.y, b.r)) b.life = 0; });
+        // Hit enemies
+        enemies.forEach((e, ei) => {
+            if(Math.hypot(b.x-e.x, b.y-e.y) < e.r + b.r) {
+                e.hp -= 15; b.life = 0; createParticles(e.x, e.y, e.color, 5);
+                if(e.hp <= 0) { enemies.splice(ei, 1); kills++; createParticles(e.x, e.y, e.color, 15); document.getElementById('kills').textContent = kills; }
+            }
+        });
+    });
+
+    // Enemies
+    enemies.forEach((e, i) => {
+        const dist = Math.hypot(player.x-e.x, player.y-e.y);
+        if(e.type === 'chaser' && dist < 300) {
+            const angle = Math.atan2(player.y-e.y, player.x-e.x);
+            const nextEX = e.x + Math.cos(angle)*e.speed;
+            const nextEY = e.y + Math.sin(angle)*e.speed;
+            let hitEX = false, hitEY = false;
+            walls.forEach(w => { if(rectCircle(w.x, w.y, w.w, w.h, nextEX, e.y, e.r)) hitEX = true; });
+            walls.forEach(w => { if(rectCircle(w.x, w.y, w.w, w.h, e.x, nextEY, e.r)) hitEY = true; });
+            if(!hitEX) e.x = nextEX; if(!hitEY) e.y = nextEY;
+        } else if(e.type === 'shooter') {
+            e.shootCooldown--;
+            if(dist < 400 && e.shootCooldown <= 0) {
+                const angle = Math.atan2(player.y-e.y, player.x-e.x);
+                bullets.push({x: e.x, y: e.y, vx: Math.cos(angle)*5, vy: Math.sin(angle)*5, r: 5, life: 100, enemy: true});
+                e.shootCooldown = 80;
+            }
+        }
+
+        // Damage player
+        if(dist < player.r + e.r && player.invincible <= 0) {
+            player.hp -= e.damage; player.invincible = 40; createParticles(player.x, player.y, '#00f0ff', 8);
+            if(player.hp <= 0) gameOver();
+        }
+    });
+
+    // Enemy bullets hit player
+    bullets.forEach((b, i) => {
+        if(b.enemy && Math.hypot(b.x-player.x, b.y-player.y) < player.r + b.r && player.invincible <= 0) {
+            player.hp -= 8; player.invincible = 30; b.life = 0; createParticles(player.x, player.y, '#00f0ff', 5);
+            if(player.hp <= 0) gameOver();
+        }
+    });
+
+    // Items
+    items.forEach(item => {
+        if(item.taken) return;
+        if(Math.hypot(player.x-item.x, player.y-item.y) < player.r + item.r) {
+            item.taken = true;
+            if(item.type === 'health') { player.hp = Math.min(player.hp + 30, player.maxHp); createParticles(item.x, item.y, '#39ff14', 10); playSfx('item'); }
+            else { player.speed = Math.min(player.speed + 0.5, 7); createParticles(item.x, item.y, '#ffa500', 10); playSfx('item'); }
+        }
+    });
+
+    // Particles
+    particles.forEach((p, i) => { p.x += p.vx; p.y += p.vy; p.life--; p.vx *= 0.95; p.vy *= 0.95; if(p.life <= 0) particles.splice(i, 1); });
+
+    // Invincibility
+    if(player.invincible > 0) player.invincible--;
+
+    // Exit
+    if(Math.hypot(player.x-exit.x, player.y-exit.y) < exit.r + player.r) {
+        if(floor >= 5) { running = false; document.getElementById('win').classList.remove('hidden'); }
+        else { generateFloor(floor + 1); }
+    }
+
+    // Update HP bar
+    document.getElementById('hp').style.width = (player.hp / player.maxHp * 100) + '%';
+}
+
+function rectCircle(rx, ry, rw, rh, cx, cy, cr) {
+    const testX = cx < rx ? rx : cx > rx+rw ? rx+rw : cx;
+    const testY = cy < ry ? ry : cy > ry+rh ? ry+rh : cy;
+    return Math.hypot(cx-testX, cy-testY) < cr;
+}
+
+function createParticles(x, y, color, n) {
+    for(let i=0; i<n; i++) particles.push({x, y, vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, life: 20+Math.random()*15, color, size: 2+Math.random()*3});
+}
+
+function draw() {
+    ctx.fillStyle = '#080810'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.save();
+    ctx.translate(c.width/2 - camera.x, c.height/2 - camera.y);
+
+    // Floor grid
+    const startTX = Math.floor((camera.x - c.width/2)/TILE) - 1;
+    const endTX = Math.floor((camera.x + c.width/2)/TILE) + 1;
+    const startTY = Math.floor((camera.y - c.height/2)/TILE) - 1;
+    const endTY = Math.floor((camera.y + c.height/2)/TILE) + 1;
+
+    for(let tx = startTX; tx <= endTX; tx++) {
+        for(let ty = startTY; ty <= endTY; ty++) {
+            const isRoom = rooms.some(r => tx >= r.x && tx < r.x+r.w && ty >= r.y && ty < r.y+r.h);
+            if(isRoom) {
+                ctx.fillStyle = ((tx+ty)%2 === 0) ? 'rgba(0,240,255,0.03)' : 'rgba(0,240,255,0.05)';
+                ctx.fillRect(tx*TILE, ty*TILE, TILE, TILE);
+            }
+        }
+    }
+
+    // Walls
+    walls.forEach(w => {
+        ctx.fillStyle = 'rgba(0,240,255,0.15)';
+        ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 1;
+        ctx.shadowBlur = 10; ctx.shadowColor = '#00f0ff';
+        ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x+1, w.y+1, w.w-2, w.h-2);
+        ctx.shadowBlur = 0;
+    });
+
+    // Exit
+    ctx.save(); ctx.translate(exit.x, exit.y);
+    ctx.shadowBlur = 30; ctx.shadowColor = '#39ff14';
+    ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, exit.r + Math.sin(Date.now()*0.005)*3, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(57,255,20,0.2)'; ctx.beginPath(); ctx.arc(0, 0, exit.r*0.6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#39ff14'; ctx.font = '12px Orbitron'; ctx.textAlign = 'center'; ctx.fillText('EXIT', 0, 4);
+    ctx.restore();
+
+    // Items
+    items.forEach(item => {
+        if(item.taken) return;
+        ctx.save(); ctx.translate(item.x, item.y);
+        ctx.shadowBlur = 15; ctx.shadowColor = item.type==='health'?'#39ff14':'#ffa500';
+        ctx.fillStyle = item.type==='health'?'#39ff14':'#ffa500';
+        ctx.beginPath(); ctx.arc(0, 0, item.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.font = 'bold 10px Orbitron'; ctx.textAlign = 'center'; ctx.fillText(item.type==='health'?'+':'»', 0, 3);
+        ctx.restore();
+    });
+
+    // Bullets
+    bullets.forEach(b => {
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.shadowBlur = 10; ctx.shadowColor = b.enemy ? '#ff2a6d' : '#00f0ff';
+        ctx.fillStyle = b.enemy ? '#ff2a6d' : '#00f0ff';
+        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+    });
+
+    // Enemies
+    enemies.forEach(e => {
+        ctx.save(); ctx.translate(e.x, e.y);
+        ctx.shadowBlur = 15; ctx.shadowColor = e.color;
+        ctx.fillStyle = e.color;
+        ctx.beginPath(); ctx.moveTo(0, -e.r); ctx.lineTo(e.r, e.r); ctx.lineTo(-e.r, e.r); ctx.closePath(); ctx.fill();
+        // HP bar
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(-15, -e.r-8, 30, 4);
+        ctx.fillStyle = e.color; ctx.fillRect(-15, -e.r-8, 30*(e.hp/e.maxHp), 4);
+        ctx.restore();
+    });
+
+    // Particles
+    particles.forEach(p => { ctx.globalAlpha = p.life/30; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
+    ctx.globalAlpha = 1;
+
+    // Player
+    if(player.invincible % 4 < 2) {
+        ctx.save(); ctx.translate(player.x, player.y);
+        ctx.shadowBlur = 25; ctx.shadowColor = '#00f0ff';
+        ctx.fillStyle = '#00f0ff'; ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI*2); ctx.fill();
+        // Direction indicator
+        const px = player.x - camera.x + c.width/2;
+        const py = player.y - camera.y + c.height/2;
+        const angle = Math.atan2(mouseY - py, mouseX - px);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(angle)*20, Math.sin(angle)*20); ctx.stroke();
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Minimap
+    const mmSize = 120, mmX = c.width - mmSize - 15, mmY = 15;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(mmX, mmY, mmSize, mmSize);
+    ctx.strokeStyle = 'rgba(0,240,255,0.3)'; ctx.strokeRect(mmX, mmY, mmSize, mmSize);
+    const mmScale = mmSize / (30*TILE + floor*5*TILE);
+    rooms.forEach(r => {
+        ctx.fillStyle = 'rgba(0,240,255,0.2)'; ctx.fillRect(mmX + r.x*TILE*mmScale, mmY + r.y*TILE*mmScale, r.w*TILE*mmScale, r.h*TILE*mmScale);
+    });
+    ctx.fillStyle = '#00f0ff'; ctx.fillRect(mmX + player.x*mmScale - 2, mmY + player.y*mmScale - 2, 4, 4);
+    ctx.fillStyle = '#39ff14'; ctx.fillRect(mmX + exit.x*mmScale - 3, mmY + exit.y*mmScale - 3, 6, 6);
+}
+
+
+// ===== MUSIC SYSTEM =====
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let musicOsc = null, musicGain = null;
+let musicPlaying = true;
+let musicNoteIndex = 0;
+
+// Dark dungeon ambience
+const musicNotes = [110, 110, 130.81, 130.81, 146.83, 146.83, 110, 110, 82.41, 82.41, 130.81, 130.81, 110, 110, 164.81, 164.81];
+const musicDurations = [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3];
+
+function initAudio() {
+    if(audioCtx) return;
+    audioCtx = new AudioContext();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playMusic() {
+    if(!musicPlaying || !audioCtx) return;
+    if(musicOsc) { musicOsc.stop(); musicOsc = null; }
+    const note = musicNotes[musicNoteIndex % musicNotes.length];
+    const duration = musicDurations[musicNoteIndex % musicDurations.length];
+    musicOsc = audioCtx.createOscillator();
+    musicGain = audioCtx.createGain();
+    musicOsc.connect(musicGain);
+    musicGain.connect(audioCtx.destination);
+    musicOsc.type = 'triangle';
+    musicOsc.frequency.setValueAtTime(note, audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+    musicGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    musicOsc.start(audioCtx.currentTime);
+    musicOsc.stop(audioCtx.currentTime + duration);
+    musicNoteIndex++;
+    setTimeout(playMusic, duration * 1000);
+}
+
+function stopMusic() {
+    musicPlaying = false;
+    if(musicOsc) { musicOsc.stop(); musicOsc = null; }
+}
+
+function toggleMusic() {
+    musicPlaying = !musicPlaying;
+    const btn = document.getElementById('musicBtn');
+    if(musicPlaying) { btn.textContent = '♫ MUSIC ON'; btn.classList.remove('muted'); initAudio(); playMusic(); }
+    else { btn.textContent = '♫ MUSIC OFF'; btn.classList.add('muted'); stopMusic(); }
+}
+
+function playSfx(type) {
+    if(!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if(type === 'shoot') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+    } else if(type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+    } else if(type === 'die') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
+    } else if(type === 'item') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.setValueAtTime(900, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+    }
+}
+
+// ===== END MUSIC =====
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+function startGame() { document.getElementById('start').classList.add('hidden'); running = true; generateFloor(1); initAudio(); playMusic(); }
+function restart() { document.getElementById('over').classList.add('hidden'); document.getElementById('win').classList.add('hidden'); running = true; generateFloor(1); initAudio(); playMusic(); }
+function gameOver() { running = false; stopMusic(); playSfx('die'); document.getElementById('over').classList.remove('hidden'); }
+
+function resize() { const maxW=window.innerWidth*0.95, maxH=(window.innerHeight-55)*0.95, aspect=800/600; let w=maxW, h=w/aspect; if(h>maxH){h=maxH;w=h*aspect;} c.style.width=w+'px'; c.style.height=h+'px'; }
+window.addEventListener('resize', resize); resize(); generateFloor(1); loop();
+</script>
+<button class="music-toggle" id="musicBtn" onclick="toggleMusic()">♫ MUSIC ON</button>
+</body>
+</html>

@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | Gaming Universe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-purple: #b829dd;
+            --neon-pink: #ff2a6d;
+            --neon-green: #39ff14;
+            --neon-orange: #ff6b35;
+            --neon-yellow: #ffd700;
+            --bg-dark: #050508;
+            --bg-card: #0a0a12;
+            --bg-hover: #12121f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-dark);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        #navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1.2rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(5, 5, 8, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2.5rem;
+        }
+
+        .nav-links a {
+            color: #a0a0b0;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--neon-cyan);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover::after { width: 100%; }
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .hamburger span {
+            width: 28px;
+            height: 3px;
+            background: var(--neon-cyan);
+            border-radius: 2px;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 70%;
+            max-width: 300px;
+            height: 100vh;
+            background: rgba(10, 10, 18, 0.98);
+            backdrop-filter: blur(20px);
+            padding: 6rem 2rem;
+            transition: right 0.4s ease;
+            z-index: 999;
+            border-left: 1px solid rgba(0, 240, 255, 0.2);
+        }
+
+        .mobile-menu.active { right: 0; }
+
+        .mobile-menu .nav-links {
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 998;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 0 5%;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(0, 240, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 50%, rgba(184, 41, 221, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 100%, rgba(255, 42, 109, 0.05) 0%, transparent 50%);
+        }
+
+        .grid-overlay {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 500px;
+            transform-style: preserve-3d;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(50px); }
+        }
+
+        .hero-content {
+            text-align: center;
+            z-index: 2;
+            max-width: 800px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            margin-bottom: 2rem;
+            animation: pulse 2s infinite;
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.2); }
+            50% { box-shadow: 0 0 40px rgba(0, 240, 255, 0.4); }
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+            background-size: 200% 200%;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: #8890a0;
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            color: #000;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0, 240, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--neon-cyan);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            padding: 4rem 5%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 240, 255, 0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 240, 255, 0.1);
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: #667788;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            margin-top: 0.5rem;
+        }
+
+        /* Section Headers */
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            margin-bottom: 1rem;
+        }
+
+        .section-header p {
+            color: #667788;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Games Sections */
+        .games-section {
+            padding: 6rem 5%;
+            position: relative;
+        }
+
+        .games-section:nth-child(even) {
+            background: rgba(10, 10, 18, 0.5);
+        }
+
+        .featured-section .section-badge {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+        }
+        .trending-section .section-badge {
+            color: var(--neon-green);
+            border-color: var(--neon-green);
+        }
+        .coming-section .section-badge {
+            color: var(--neon-orange);
+            border-color: var(--neon-orange);
+        }
+
+        .section-badge {
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            border: 1px solid;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            margin-bottom: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        /* Games Grid */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Game Cards */
+        .game-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .game-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.8));
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: rgba(0, 240, 255, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 240, 255, 0.1);
+        }
+
+        .game-card:hover::after { opacity: 1; }
+
+        .game-image {
+            height: 220px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .game-card:hover .game-image img { transform: scale(1.1); }
+
+        .game-image-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .featured-section .game-card:hover {
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 240, 255, 0.15);
+        }
+
+        .trending-section .game-card {
+            border-color: rgba(57, 255, 20, 0.1);
+        }
+        .trending-section .game-card:hover {
+            border-color: rgba(57, 255, 20, 0.4);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(57, 255, 20, 0.15);
+        }
+
+        .coming-section .game-card {
+            border-color: rgba(255, 107, 53, 0.1);
+        }
+        .coming-section .game-card:hover {
+            border-color: rgba(255, 107, 53, 0.4);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 107, 53, 0.15);
+        }
+
+        .coming-soon-overlay {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 107, 53, 0.9);
+            color: #000;
+            padding: 0.3rem 0.8rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            z-index: 3;
+            animation: pulse 2s infinite;
+        }
+
+        .game-info {
+            padding: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .game-tag {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 0.8rem;
+            border-radius: 2px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .game-desc {
+            color: #667788;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        .game-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .rating {
+            color: var(--neon-yellow);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .play-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+
+        .game-card:hover .play-btn { transform: translateX(5px); }
+        .trending-section .play-btn { color: var(--neon-green); }
+        .coming-section .play-btn { color: var(--neon-orange); }
+
+        .player-count {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--neon-green);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .release-date {
+            color: var(--neon-orange);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Features */
+        .features { padding: 6rem 5%; }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: var(--neon-cyan);
+            transition: width 0.3s;
+        }
+
+        .feature:hover::before { width: 80%; }
+
+        .feature:hover {
+            border-color: rgba(0, 240, 255, 0.2);
+            transform: translateY(-5px);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 1.5rem;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            color: var(--neon-cyan);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+        }
+
+        .feature h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--neon-cyan);
+        }
+
+        .feature p {
+            color: #667788;
+            line-height: 1.6;
+        }
+
+        /* Newsletter */
+        .newsletter {
+            padding: 6rem 5%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .newsletter::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, rgba(0, 240, 255, 0.05) 0%, transparent 70%);
+        }
+
+        .newsletter h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            margin-bottom: 1rem;
+        }
+
+        .newsletter > div {
+            position: relative;
+            z-index: 2;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .newsletter p {
+            color: #667788;
+            margin-bottom: 2rem;
+        }
+
+        .newsletter-form {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .newsletter-form input {
+            flex: 1;
+            min-width: 250px;
+            padding: 1rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .newsletter-form input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+        }
+
+        .newsletter-form input::placeholder { color: #445566; }
+
+        /* Footer */
+        footer {
+            padding: 3rem 5%;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            background: var(--bg-card);
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: #667788;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover { color: var(--neon-cyan); }
+
+        footer p {
+            color: #445566;
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #223344; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links.desktop { display: none; }
+            .hamburger { display: flex; }
+            .hero h1 { font-size: 2.5rem; }
+            .games-grid { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .newsletter-form { flex-direction: column; align-items: center; }
+            .newsletter-form input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="logo">NEXUS</div>
+        <ul class="nav-links desktop">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#games">Games</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#community">Community</a></li>
+        </ul>
+        <div class="hamburger" onclick="toggleMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div class="overlay" onclick="toggleMenu()"></div>
+    <div class="mobile-menu" id="mobileMenu">
+        <ul class="nav-links">
+            <li><a href="#home" onclick="toggleMenu()">Home</a></li>
+            <li><a href="#games" onclick="toggleMenu()">Games</a></li>
+            <li><a href="#features" onclick="toggleMenu()">Features</a></li>
+            <li><a href="#community" onclick="toggleMenu()">Community</a></li>
+        </ul>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-bg"></div>
+        <div class="grid-overlay"></div>
+        <div class="hero-content fade-in">
+            <div class="hero-badge">Next Gen Gaming</div>
+            <h1>Enter The <span class="gradient-text">Metaverse</span></h1>
+            <p>Experience gaming like never before. Immersive worlds, competitive arenas, and endless adventures await.</p>
+            <div class="cta-group">
+                <a href="#games" class="btn btn-primary">Explore Games</a>
+                <a href="#community" class="btn btn-secondary">Join Community</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="stat-card fade-in">
+            <div class="stat-number">500+</div>
+            <div class="stat-label">Games Available</div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-number">2M+</div>
+            <div class="stat-label">Active Players</div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-number">99.9%</div>
+            <div class="stat-label">Uptime</div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-number">24/7</div>
+            <div class="stat-label">Support</div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION 1: FEATURED GAMES ==================== -->
+    <section class="games-section featured-section" id="games">
+        <div class="section-header fade-in">
+            <div class="section-badge">Editor's Choice</div>
+            <h2>Featured <span class="gradient-text">Games</span></h2>
+            <p>Hand-picked by our team. The absolute best experiences in the Nexus universe.</p>
+        </div>
+        <div class="games-grid">
+
+            <!-- Neon Void Shooter -->
+            <a href="games/neon-void/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a1a,#3e0a3e);">
+                    <span class="game-image-text" style="color:#ff00aa;text-shadow:0 0 30px #ff00aa;">NEON VOID</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,0,170,0.1);color:#ff00aa;">Shooter</span>
+                    <h3 class="game-title" style="color:#ff00aa;">Neon Void</h3>
+                    <p class="game-desc">Survive the endless neon void. Blast through waves of geometric enemies.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★★</span>
+                        <span class="play-btn" style="color:#ff00aa;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Neon Runner -->
+            <a href="games/neon-runner/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a1a1a,#0a3e3e);">
+                    <span class="game-image-text" style="color:#00f0ff;text-shadow:0 0 30px #00f0ff;">NEON RUNNER</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(0,240,255,0.1);color:#00f0ff;">Platformer</span>
+                    <h3 class="game-title" style="color:#00f0ff;">Neon Runner</h3>
+                    <p class="game-desc">Dash through synthwave cityscapes. Jump, slide, and survive.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★★</span>
+                        <span class="play-btn" style="color:#00f0ff;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Neon Gravity -->
+            <a href="games/neon-gravity/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a1a0a,#3e3e0a);">
+                    <span class="game-image-text" style="color:#ffcc00;text-shadow:0 0 30px #ffcc00;">NEON GRAVITY</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,204,0,0.1);color:#ffcc00;">Physics</span>
+                    <h3 class="game-title" style="color:#ffcc00;">Neon Gravity</h3>
+                    <p class="game-desc">Manipulate gravity in neon space. Physics-based puzzles and orbits.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★☆</span>
+                        <span class="play-btn" style="color:#ffcc00;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Neon Racer -->
+            <a href="games/neon-racer/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a1a0a,#0a3e0a);">
+                    <span class="game-image-text" style="color:#00ff88;text-shadow:0 0 30px #00ff88;">NEON RACER</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(0,255,136,0.1);color:#00ff88;">Racing</span>
+                    <h3 class="game-title" style="color:#00ff88;">Neon Racer</h3>
+                    <p class="game-desc">High-speed racing through neon-lit tracks. Drift to victory.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★★</span>
+                        <span class="play-btn" style="color:#00ff88;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Neon Dungeon -->
+            <a href="games/neon-dungeon/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a1a,#3e0a5e);">
+                    <span class="game-image-text" style="color:#aa66ff;text-shadow:0 0 30px #aa66ff;">NEON DUNGEON</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(170,102,255,0.1);color:#aa66ff;">Dungeon</span>
+                    <h3 class="game-title" style="color:#aa66ff;">Neon Dungeon</h3>
+                    <p class="game-desc">Explore procedural neon dungeons. Loot, fight, survive.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★☆</span>
+                        <span class="play-btn" style="color:#aa66ff;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+
+            <!-- Neon Tower Defense -->
+            <a href="games/neon-tower-defense/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a0a2e,#1a1a5e);">
+                    <span class="game-image-text" style="color:#00f0ff;text-shadow:0 0 30px #00f0ff;">TOWER DEFENSE</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(0,240,255,0.1);color:#00f0ff;">Strategy</span>
+                    <h3 class="game-title" style="color:#00f0ff;">Neon Tower Defense</h3>
+                    <p class="game-desc">Build neon turrets to defend the NEXUS core from glitch enemies.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★★</span>
+                        <span class="play-btn" style="color:#00f0ff;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Neon Rhythm -->
+            <a href="games/neon-rhythm/index.html" class="game-card fade-in">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a2e,#3e0a5e);">
+                    <span class="game-image-text" style="color:#ff00aa;text-shadow:0 0 30px #ff00aa;">NEON RHYTHM</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,0,170,0.1);color:#ff00aa;">Rhythm</span>
+                    <h3 class="game-title" style="color:#ff00aa;">Neon Rhythm</h3>
+                    <p class="game-desc">Hit the neon notes in time with the beat. Four lanes of synthwave.</p>
+                    <div class="game-footer">
+                        <span class="rating">★★★★☆</span>
+                        <span class="play-btn" style="color:#ff00aa;">Play Now →</span>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- ==================== SECTION 2: TRENDING NOW ==================== -->
+    <section class="games-section trending-section">
+        <div class="section-header fade-in">
+            <div class="section-badge" style="color:#39ff14;border-color:#39ff14;">Hot Right Now</div>
+            <h2>Trending <span style="color:#39ff14;">Now</span></h2>
+            <p>The most played games this week. Join millions of players in real-time.</p>
+        </div>
+        <div class="games-grid">
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Cyber Arena...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a1a0a,#0a3e1a);">
+                    <span class="game-image-text" style="color:#39ff14;text-shadow:0 0 30px #39ff14;">CYBER ARENA</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(57,255,20,0.1);color:#39ff14;">Battle Royale</span>
+                    <h3 class="game-title" style="color:#39ff14;">Cyber Arena</h3>
+                    <p class="game-desc">100 players. One arena. Last one standing wins. Real-time PvP with destructible environments.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>142K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Data Heist...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a0a1a,#1a0a3e);">
+                    <span class="game-image-text" style="color:#b829dd;text-shadow:0 0 30px #b829dd;">DATA HEIST</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(184,41,221,0.1);color:#b829dd;">Stealth</span>
+                    <h3 class="game-title" style="color:#b829dd;">Data Heist</h3>
+                    <p class="game-desc">Infiltrate corporate servers. Steal data. Escape undetected. Co-op missions for up to 4 players.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>89K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Neon Tactics...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a0a,#3e0a0a);">
+                    <span class="game-image-text" style="color:#ff2a6d;text-shadow:0 0 30px #ff2a6d;">NEON TACTICS</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,42,109,0.1);color:#ff2a6d;">Strategy</span>
+                    <h3 class="game-title" style="color:#ff2a6d;">Neon Tactics</h3>
+                    <p class="game-desc">Turn-based tactical combat in a cyberpunk world. Build your squad and conquer the grid.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>67K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Velocity X...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a1a0a,#3e3e0a);">
+                    <span class="game-image-text" style="color:#ffd700;text-shadow:0 0 30px #ffd700;">VELOCITY X</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,215,0,0.1);color:#ffd700;">Racing</span>
+                    <h3 class="game-title" style="color:#ffd700;">Velocity X</h3>
+                    <p class="game-desc">Anti-gravity racing at lightspeed. Customize your ship and dominate the interstellar circuit.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>54K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Synthwave Survival...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#0a1a1a,#0a3e3e);">
+                    <span class="game-image-text" style="color:#00f0ff;text-shadow:0 0 30px #00f0ff;">SYNTHWAVE</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(0,240,255,0.1);color:#00f0ff;">Survival</span>
+                    <h3 class="game-title" style="color:#00f0ff;">Synthwave Survival</h3>
+                    <p class="game-desc">Survive the neon wasteland. Gather resources, build bases, and defend against night raids.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>38K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+            <a href="#" class="game-card fade-in" onclick="event.preventDefault(); alert('Launching Pixel Brawler...')">
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a1a,#3e0a3e);">
+                    <span class="game-image-text" style="color:#ff6b9d;text-shadow:0 0 30px #ff6b9d;">PIXEL BRAWLER</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,107,157,0.1);color:#ff6b9d;">Fighting</span>
+                    <h3 class="game-title" style="color:#ff6b9d;">Pixel Brawler</h3>
+                    <p class="game-desc">Retro-style fighting game with modern mechanics. Combo system with 100+ moves per character.</p>
+                    <div class="game-footer">
+                        <div class="player-count">
+                            <span class="live-dot"></span>
+                            <span>31K Playing</span>
+                        </div>
+                        <span class="play-btn">Join Now →</span>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- ==================== SECTION 3: COMING SOON ==================== -->
+    <section class="games-section coming-section">
+        <div class="section-header fade-in">
+            <div class="section-badge" style="color:#ff6b35;border-color:#ff6b35;">Wishlist Now</div>
+            <h2>Coming <span style="color:#ff6b35;">Soon</span></h2>
+            <p>Get early access to the most anticipated releases. Pre-register for exclusive rewards.</p>
+        </div>
+        <div class="games-grid">
+
+            <div class="game-card fade-in" onclick="alert('Added Aether Chronicles to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#0a0a2e,#1a1a5e);">
+                    <span class="game-image-text" style="color:#6b8cff;text-shadow:0 0 30px #6b8cff;">AETHER</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(107,140,255,0.1);color:#6b8cff;">MMORPG</span>
+                    <h3 class="game-title" style="color:#6b8cff;">Aether Chronicles</h3>
+                    <p class="game-desc">Open-world fantasy MMORPG with player-driven economy and territory wars. Beta starts Q3 2026.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q3 2026</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-card fade-in" onclick="alert('Added Neon Samurai to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#2e0a0a,#5e1a1a);">
+                    <span class="game-image-text" style="color:#ff4444;text-shadow:0 0 30px #ff4444;">SAMURAI</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,68,68,0.1);color:#ff4444;">Action</span>
+                    <h3 class="game-title" style="color:#ff4444;">Neon Samurai</h3>
+                    <p class="game-desc">Feudal Japan meets cyberpunk. Master the blade and hack your enemies in this action epic.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q4 2026</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-card fade-in" onclick="alert('Added Quantum Break to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#0a1a2e,#1a3a5e);">
+                    <span class="game-image-text" style="color:#44aaff;text-shadow:0 0 30px #44aaff;">QUANTUM</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(68,170,255,0.1);color:#44aaff;">Puzzle</span>
+                    <h3 class="game-title" style="color:#44aaff;">Quantum Break</h3>
+                    <p class="game-desc">Manipulate time and space to solve mind-bending puzzles. Co-op campaign with time loops.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q1 2027</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-card fade-in" onclick="alert('Added Stellar Command to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#1a0a2e,#3a1a5e);">
+                    <span class="game-image-text" style="color:#aa44ff;text-shadow:0 0 30px #aa44ff;">STELLAR</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(170,68,255,0.1);color:#aa44ff;">Strategy</span>
+                    <h3 class="game-title" style="color:#aa44ff;">Stellar Command</h3>
+                    <p class="game-desc">4X space strategy. Build an empire across 1000+ star systems. Fleet battles with 500+ ships.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q2 2027</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-card fade-in" onclick="alert('Added Shadow Protocol to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#0a0a0a,#2a2a2a);">
+                    <span class="game-image-text" style="color:#888;text-shadow:0 0 30px #888;">SHADOW</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(136,136,136,0.1);color:#888;">Horror</span>
+                    <h3 class="game-title" style="color:#888;">Shadow Protocol</h3>
+                    <p class="game-desc">Psychological horror in an abandoned space station. VR support included. Not for the faint-hearted.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q3 2027</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-card fade-in" onclick="alert('Added Neon Kart to your wishlist!')">
+                <div class="coming-soon-overlay">COMING SOON</div>
+                <div class="game-image" style="background:linear-gradient(135deg,#2e1a0a,#5e3a1a);">
+                    <span class="game-image-text" style="color:#ffaa44;text-shadow:0 0 30px #ffaa44;">NEON KART</span>
+                </div>
+                <div class="game-info">
+                    <span class="game-tag" style="background:rgba(255,170,68,0.1);color:#ffaa44;">Racing</span>
+                    <h3 class="game-title" style="color:#ffaa44;">Neon Kart</h3>
+                    <p class="game-desc">Chaotic kart racing with power-ups and destructible tracks. 8-player online multiplayer.</p>
+                    <div class="game-footer">
+                        <span class="release-date">Q4 2027</span>
+                        <span class="play-btn">Wishlist →</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="section-header fade-in">
+            <h2>Why Choose <span class="gradient-text">Nexus</span></h2>
+            <p>The ultimate platform designed for gamers, by gamers.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature fade-in">
+                <div class="feature-icon">⚡</div>
+                <h3>Instant Play</h3>
+                <p>No downloads required. Stream high-fidelity games directly to your browser or device.</p>
+            </div>
+            <div class="feature fade-in">
+                <div class="feature-icon" style="border-color: var(--neon-purple); color: var(--neon-purple); box-shadow: 0 0 30px rgba(184, 41, 221, 0.2);">🏆</div>
+                <h3 style="color: var(--neon-purple);">Tournaments</h3>
+                <p>Compete in daily tournaments with massive prize pools and global leaderboards.</p>
+            </div>
+            <div class="feature fade-in">
+                <div class="feature-icon" style="border-color: var(--neon-pink); color: var(--neon-pink); box-shadow: 0 0 30px rgba(255, 42, 109, 0.2);">🌐</div>
+                <h3 style="color: var(--neon-pink);">Cross-Platform</h3>
+                <p>Seamlessly switch between PC, console, and mobile without losing progress.</p>
+            </div>
+            <div class="feature fade-in">
+                <div class="feature-icon" style="border-color: #ffa500; color: #ffa500; box-shadow: 0 0 30px rgba(255, 165, 0, 0.2);">🛡️</div>
+                <h3 style="color: #ffa500;">Anti-Cheat</h3>
+                <p>Industry-leading security ensures fair play in every match and tournament.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="newsletter" id="community">
+        <div class="fade-in">
+            <h2>Join The <span class="gradient-text">Legion</span></h2>
+            <p>Get exclusive drops, beta access, and gaming news delivered to your inbox.</p>
+            <form class="newsletter-form" onsubmit="event.preventDefault(); alert('Welcome to the Nexus Legion!');">
+                <input type="email" placeholder="Enter your email address" required>
+                <button type="submit" class="btn btn-primary">Subscribe</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-links">
+            <a href="#">About</a>
+            <a href="#">Careers</a>
+            <a href="#">Privacy</a>
+            <a href="#">Terms</a>
+            <a href="#">Support</a>
+        </div>
+        <p>&copy; 2026 Nexus Gaming. All rights reserved. Built for the future.</p>
+    </footer>
+
+    <script>
+        // Mobile Menu Toggle
+        function toggleMenu() {
+            document.getElementById('mobileMenu').classList.toggle('active');
+            document.querySelector('.overlay').classList.toggle('active');
+        }
+
+        // Scroll Animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.style.background = 'rgba(5, 5, 8, 0.98)';
+                navbar.style.boxShadow = '0 5px 30px rgba(0,0,0,0.5)';
+            } else {
+                navbar.style.background = 'rgba(5, 5, 8, 0.9)';
+                navbar.style.boxShadow = 'none';
+            }
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
